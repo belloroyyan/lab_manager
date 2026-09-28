@@ -42,7 +42,7 @@ def main():
         time.sleep(1)
     except Exception as e:
         print(f"\n\n{colorama.Fore.RED}    Unexpected error.{colorama.Style.RESET_ALL}")
-        logger.exception(f"Unexpected error in main: {e}")
+        logger.exception(f"Unexpected error in {__name__} : {e}")
         time.sleep(1)
     finally:
         from ui.menu import _EXIT
@@ -58,11 +58,16 @@ if __name__ == "__main__":
     elif is_admin():
         main()
     else:
-        print("Relaunching as administrator...")
-        script_path = os.path.abspath(sys.argv[0])
-        admin_args = ""
-        logger = log_manager.get_logger("Main")
-        logger.info(f"Relaunched application to elevate rights and run system scans.")
-        logger.info("ADMIN Terminal Start.")
-        ctypes.windll.shell32.ShellExecuteW(None, "runas", script_path, admin_args, None, 1)
-        time.sleep(2)
+        from utils.settings import load_settings
+        settings = load_settings()
+        if settings.get('SECURITY').get('require_admin_privileges'):
+            print("Relaunching as administrator...")
+            script_path = os.path.abspath(sys.argv[0])
+            admin_args = ""
+            logger = log_manager.get_logger("Main")
+            logger.info(f"Relaunched application to elevate rights and run system scans.")
+            logger.info("ADMIN Terminal Start.")
+            ctypes.windll.shell32.ShellExecuteW(None, "runas", script_path, admin_args, None, 1)
+            time.sleep(2)
+        else:
+            main()

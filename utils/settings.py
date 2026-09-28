@@ -106,9 +106,10 @@ def load_settings():
 
 def display_all_settings(settings_dict : dict, indent_level : int):
     spacing = "    " * indent_level
+    immutables = ['app_ver', 'secret_key', 'role']
     for key, value in settings_dict.items():
         if isinstance(value, dict):
-            if key == "secret_key" or key == "role":
+            if key in immutables:
                 continue
             print(f"{spacing}{Fore.BLUE}{Style.BRIGHT}[{key.upper()}]{Style.RESET_ALL}")
             display_all_settings(value, indent_level+1)
@@ -207,8 +208,15 @@ def get_min_max(key):
         "default_port": (1024, 65535),
         "max_port_attempts": (5, 25),
         "ping_timeout": (100, 5000),
+        "listening_window": (1, 10),
     }
     return bounds.get(key, (None, None))
+
+def is_mutable(key):
+    immutables = ['app_ver', 'role', 'secret_key', 'port']
+    if key in immutables:
+        return False
+    return True
     
 def save_settings(settings_dict):
     with open(SETTINGS, "w") as s:

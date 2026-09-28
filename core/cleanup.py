@@ -1,3 +1,4 @@
+import ctypes
 import os
 import tempfile
 import shutil
@@ -58,7 +59,6 @@ class CleanupManager:
             choice = input("Delete temporary files? (y/n): ").lower()
             if choice != 'y':
                 return
-
         deleted, freed = 0, 0
         for item in self.temp_path.iterdir():
             try:
@@ -76,17 +76,35 @@ class CleanupManager:
         print(f"Deleted {deleted} items. Freed ~{freed / (1024*1024):.2f} MB.")
         logger.info(f"Cleaned temp files: {deleted} items, {freed} bytes freed")
 
-    def empty_recycle_bin(self, confirm=True):
+    def empty_recycle_bin(self, confirm=True, show_progress=True, sound=False):
         if confirm:
             choice = input("Empty Recycle Bin? (y/n): ").lower()
             if choice != 'y':
                 return
         try:
-            import winshell
-            winshell.recycle_bin().empty(confirm=False)
-            print("Recycle Bin emptied.")
-        except ImportError:
-            print(f"{Fore.YELLOW}Note: winshell not installed.{Style.RESET_ALL}")
+            SHERB_NOCONFIRMATION = 0x00000001
+            SHERB_NOPROGRESSUI   = 0x00000002
+            SHERB_NOSOUND        = 0x00000004
+
+            flags = 0
+            if not confirm:
+                flags |= SHERB_NOCONFIRMATION
+            if not show_progress:
+                flags |= SHERB_NOPROGRESSUI
+            if not sound:
+                flags |= SHERB_NOSOUND
+            shell32 = ctypes.windll.shell32
+            result = shell32.SHEmptyRecycleBinW(None, None, flags)
+
+            if result == 0:
+                print("Recycle Bin emptied successfully.")
+                return True
+            if result & 0xFFFFFFFF == 0x8000FFFF:
+                print("Recycle Bin is already empty.")
+                return True
+            raise ctypes.WinError(result)
+        except Exception as e:
+            print(f"{Fore.YELLOW}Failed to empty Recycle Bin: {Style.RESET_ALL}{e}")
 
     def move_large_files_to_review(self, source_path: str, min_size_mb: int = 100, mode="move"):
         source = Path(source_path)

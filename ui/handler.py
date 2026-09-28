@@ -14,7 +14,7 @@ from utils.database import get_all_saved_devices
 from utils.logger import log_manager
 from utils.report import create_lab_report
 from utils.help import display_help
-from utils.settings import (init_settings, display_all_settings, load_settings, edit_numeric_setting, edit_boolean_setting, edit_list_setting, edit_string_setting, save_settings, get_min_max)
+from utils.settings import (init_settings, display_all_settings, load_settings, edit_numeric_setting, edit_boolean_setting, edit_list_setting, edit_string_setting, save_settings, get_min_max, is_mutable)
 from utils.shell import open_shell_access, kill_port
 from utils.listener import start_listener, initiate_listener
 from utils.update import check_and_update
@@ -371,9 +371,15 @@ def handle_settings():
     try:
         if choice[0:4] == "edit":
             section_ = input(f"\n{GREEN}Input setting (section_name): {RESET}").strip().upper()
+            if not is_mutable(section_):
+                print('Cannot modify specified section.')
+                return
             section = config.get(section_)
             display_all_settings(config[section_], 3)
             key_ = input(f"\n{GREEN}Input setting (key): {RESET}").strip().lower()
+            if not is_mutable(key_):
+                print('Cannot modify specified key.')
+                return
             key = section.get(key_)
             if isinstance(key, bool):
                 edit_boolean_setting(section_, key_)

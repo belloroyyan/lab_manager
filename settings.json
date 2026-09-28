@@ -14,7 +14,7 @@
     "LISTENER": {
         "port": 8088,
         "secret_key": "",
-        "listening_window": 3
+        "listening_window": 4
     },
     "BACKUP": {
         "skip": false,
