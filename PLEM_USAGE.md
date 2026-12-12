@@ -127,8 +127,3 @@ Use it as a starting point, not as a universal software baseline. Check package 
 - **Network access:** WinGet and pip may contact their configured package sources during apply.
 
 PLEM is suitable for controlled experimentation and repeatable setup of a small set of user-scoped development tools. It is not yet a substitute for production endpoint management or a hardened fleet provisioning platform.
-
-
-## 7. Fleet coordinator development milestone
-
-See `PLEM_FLEET_COORDINATOR.md` for the staged rollout data model, API surface, and the explicit endpoint-dispatch limitations in v3.2.0.
