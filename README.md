@@ -6,7 +6,7 @@ discover lab PCs, collect their health, message them, and (optionally) control t
 Three ways to run it, all using the same code underneath:
 
 | Command | What you get |
-|---|---|
+ | --- | --- |
 | `python main.py` | the console menu (everything from v2.1, same numbering) |
 | `python main.py web` | a browser interface on `http://127.0.0.1:5000`, for this PC only |
 | `python main.py listener` | the endpoint agent for lab PCs (`--setup`, `--status`, `--stop`, `--force`) |
@@ -113,7 +113,7 @@ The look (colours, fonts, spacing) lives in `labmanager/web/static/style.css`; e
 ## Where things live (one storage contract)
 
 | What | Location |
-|---|---|
+ | --- | --- |
 | Venvs, cloned repos, backups, PDF reports | `Desktop\Lab Manager\` (`venvs`, `git_repos`, `lab_manager_backups`, `reports`) |
 | Settings, device database, logs, tracked events | `%APPDATA%\Lab Manager\` |
 | Keys, listener pid file | `%ProgramData%\LabManager\` |
@@ -122,7 +122,7 @@ Set `LABMANAGER_HOME=<folder>` to put all three under one folder (portable insta
 
 ## Project layout
 
-```
+```text
 main.py                     launcher
 labmanager/
   paths.py settings.py logs.py results.py context.py     configuration and wiring
@@ -147,23 +147,6 @@ pip install -r requirements-dev.txt
 python -m pytest            # runs entirely inside temp folders; touches nothing on your PC
 build.bat                   # tests, PyInstaller, Inno Setup installer, smoke tests
 ```
-
-## Decisions and remaining work (nothing below was removed without asking)
-
-1. **PLEM.** The earlier handwritten script was reviewed but not reused because it executed profile commands through a shell and bootstrapped Chocolatey by downloading and running a script. The Windows-first declarative prototype is available in the web UI under **Operate > Provision PCs**. It provisions only the PC running Lab Manager; remote package provisioning is not enabled. See `plem/README.md` for the operator workflow and current limits.
-2. **Directories in the file sorter.** v2.1 also moved sub-folders into a "Directories" folder. It is still available but now opt-in (tick the box / answer the prompt), because it was the surprising default behind FS-006.
-3. **Per-agent credentials.** SEC-003 offered (A) protect the shared key, or (B) give each agent its own credential. I implemented (A) plus signed admin commands. (B) changes how you deploy and is on `todo.md`.
-4. **Version 3.0 is not compatible with v2.1 agents** (that was the point of SEC-002/004), which is why this is a major version. Update all lab PCs together; v2.1 agents will simply not answer. The current app version is 3.2.1; the wire-protocol version (`PROTOCOL_VERSION`, currently 2) is separate and changes only when the message format does.
-5. **Remote commands UI.** v2.1's listener could receive shutdown/restart/kill, but the console had no way to send them. I added the sending side so the protection could be built and tested. It is under *Network > Remote commands (advanced)*. Tell me if you would rather not have it.
-6. **Installer distribution.** Windows releases are distributed as an Inno Setup installer (`LabManager-<version>-Setup.exe`). Before publishing, sign the installer with Authenticode and publish its SHA-256 digest. The in-app updater accepts only a compatible installer with a published digest; it never replaces the executable directly.
-
-## Not verified here
-
-Automated tests ran on Linux with Python 3.12, and the web UI was driven in headless Chromium. Windows-only code
-(DPAPI key wrapping, `icacls`, `netsh`, `schtasks`, Recycle Bin, UAC relaunch, the PowerShell hardware query,
-sfc/DISM, and the PyInstaller build) is written carefully and isolated in small adapters but **has not been run
-on Windows. Please run `build.bat` and the listener setup on one PC first. The release build additionally requires Inno Setup 6 (`ISCC.exe`) on PATH. It produces `release\LabManager-3.2.1-Setup.exe`; the raw `dist\LabManager.exe` is an internal build artifact, not the supported distribution format.
-
 
 ## PLEM guide
 
