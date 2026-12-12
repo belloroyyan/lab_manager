@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block lede %}Manage approved provisioning profiles and apply a reviewed profile to this PC, where Lab Manager is running.{% endblock %}
+{% block body %}
+<section class="op">
+  <h2>Provisioning target</h2>
+  <p class="notice">This page provisions only this PC. It does not send profiles or install software on selected LAN agents. Remote package provisioning is not enabled.</p>
+  <dl class="read" id="plem-status"><dt>Platform support</dt><dd id="plem-platform">Checking…</dd><dt>Default target root</dt><dd class="path">{{ plem_root }}</dd></dl>
+</section>
+<section class="op">
+  <h2>Profiles</h2>
+  <p class="hint">Built-in profiles are read-only. Imported versions are saved in Lab Manager app data. To change a profile, import a new version; profile files contain configuration only, not credentials.</p>
+  <div id="plem-profile-list" class="out"></div>
+  <details>
+    <summary>Import a YAML profile</summary>
+    <form id="plem-import-form">
+      <label>Profile YAML<textarea name="profile_yaml" rows="16" required maxlength="262144" placeholder="Paste a profile that follows the Lab Manager PLEM schema."></textarea></label>
+      <div class="actions"><button type="submit">Validate and import profile</button></div>
+    </form>
+    <div class="out" id="plem-import-out"></div>
+  </details>
+</section>
+<section class="op">
+  <h2>Preview and apply</h2>
+  <p class="hint">The preview is generated on this PC. Review each fixed action before applying. The plan expires after 15 minutes and can be used once. The apply stops at the first failed step; completed changes are not rolled back.</p>
+  <form id="plem-preview-form">
+    <div class="row">
+      <label>Profile<select name="profile_id" id="plem-profile-select" required></select></label>
+      <label>Target root on this PC<input name="root" type="text" value="{{ plem_root }}" required maxlength="1024"></label>
+    </div>
+    <div class="actions"><button type="submit">Preview provisioning plan</button></div>
+  </form>
+  <div class="out" id="plem-preview-out"></div>
+</section>
+{% endblock %}

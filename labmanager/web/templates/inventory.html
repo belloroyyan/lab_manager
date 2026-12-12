@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block lede %}Check software on this PC, collect hardware and health from every lab PC, and produce a PDF report.{% endblock %}
+{% block body %}
+<section class="op"><h2>Software on this PC</h2><p class="hint">Checks the programs listed in Settings &gt; SOFTWARE_CHECKS.</p>
+  <div class="actions"><button id="sw" type="button">Run check</button></div><div class="out" id="sw-out"></div></section>
+<section class="op"><h2>Inventory across the lab</h2>
+  <p class="hint">Scans the network and asks each agent for its telemetry. Needs the secret key on this PC.</p>
+  <div class="actions"><button id="lan" type="button">Run LAN inventory</button><button id="last" type="button" class="ghost">Use last saved scan</button></div>
+  <div class="out" id="rep-out"></div></section>
+<section class="op"><h2>PDF reports</h2><p class="hint path" id="pdf-note"></p><div id="pdfs"></div></section>
+{% endblock %}

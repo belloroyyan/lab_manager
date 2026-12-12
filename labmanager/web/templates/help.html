@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block lede %}How Lab Manager works, and whether a newer version exists.{% endblock %}
+{% block body %}
+<section class="op"><h2>Updates</h2><p class="hint">Updates are downloaded only from a compatible Inno Setup installer with a published SHA-256 digest. Applying one launches the verified installer and requires typing UPDATE; otherwise use the manual release link.</p><div class="actions"><button id="upd" type="button">Check for updates</button></div><div class="out" id="upd-out"></div></section>
+<section class="op"><h2>Documentation</h2><p class="hint">Read the online Lab Manager documentation: <a href="https://labmanager-docs.vercel.app" target="_blank" rel="noopener noreferrer">labmanager-docs.vercel.app</a></p></section>
+<section class="op"><h2>Manual</h2><pre class="text" id="help-text">Loading...</pre></section>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block lede %}Clone repositories into the workspace and keep them updated.{% endblock %}
+{% block body %}
+<section class="op"><h2>Clone</h2>
+  <form id="git-clone"><label>Repository URLs <small>One per line (or separated by |)</small><textarea name="urls" placeholder="https://github.com/user/project.git"></textarea></label>
+  <div class="actions"><button type="submit">Clone</button><button type="button" class="ghost" id="git-bash">Open Git Bash on this PC</button></div></form>
+  <div class="out" id="git-out"></div></section>
+<section class="op"><h2>Repositories</h2><p class="hint path" id="git-folder"></p><div id="git-list"></div></section>
+{% endblock %}

@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block lede %}Every value is checked together before saving, so a setting that would break something is refused with a reason.{% endblock %}
+{% block body %}
+<div class="out" id="set-out"></div>
+<form id="set-form"></form>
+<section class="op"><h2>Restore defaults</h2><form id="reset-form"><label>Type RESET to confirm <input type="text" name="confirm" autocomplete="off"></label>
+  <div class="actions"><button class="danger" type="submit">Restore defaults</button></div></form><div class="out" id="reset-out"></div></section>
+{% endblock %}

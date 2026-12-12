@@ -1,0 +1,160 @@
+{
+    "schema_version": 2,
+    "GENERAL": {
+        "app_ver": "2.2.0",
+        "role": "Admin",
+        "first_run": true,
+        "school_name": "UNIOSUN",
+        "lab_name": "UNIOSUN FOCIT Lab"
+    },
+    "NETWORK": {
+        "max_port_attempts": 5,
+        "auto_scan_on_startup": true,
+        "ping_timeout": 500
+    },
+    "LISTENER": {
+        "port": 8088,
+        "listening_window": 5
+    },
+    "BACKUP": {
+        "skip": true,
+        "default_destination": "lab_manager_backups",
+        "extensions": {
+            "Images": [
+                ".jpg",
+                ".png",
+                ".jpeg",
+                ".jfif",
+                ".jp2",
+                ".heic",
+                ".ico"
+            ],
+            "Audio": [
+                ".mp3",
+                ".wav",
+                ".aac"
+            ],
+            "Videos": [
+                ".mp4",
+                ".mkv"
+            ],
+            "Documents": [
+                ".pdf",
+                ".docx",
+                ".txt",
+                ".pptx",
+                ".xlsx",
+                ".epub"
+            ],
+            "Code": [
+                ".py",
+                ".cpp",
+                ".js",
+                ".css",
+                ".json",
+                ".ipynb",
+                ".ini"
+            ],
+            "Archives": [
+                ".zip",
+                ".rar"
+            ],
+            "Subtitles": [
+                ".srt",
+                ".ass"
+            ],
+            "Executables": [
+                ".exe",
+                ".apk",
+                ".msi"
+            ],
+            "Others": []
+        },
+        "forbidden_extensions": [
+            ".exe",
+            ".msi",
+            ".bat",
+            ".cmd",
+            ".sys",
+            ".dll",
+            ".lnk",
+            ".spec"
+        ],
+        "ignored_folders": [
+            "venv",
+            ".git",
+            "__pycache__",
+            "node_modules",
+            "backup_staging",
+            "lab_manager_backups"
+        ],
+        "default_sources": [],
+        "default_venv_destination": "C:/Users/<you>/Desktop"
+    },
+    "CLEANUP": {
+        "min_age_hours": 24,
+        "extra_paths": [],
+        "exclude_patterns": []
+    },
+    "SOFTWARE_CHECKS": {
+        "Python": {
+            "command": [
+                "py",
+                "python",
+                "python3"
+            ],
+            "paths": [
+                "C:/Python312/python.exe",
+                "C:/Program Files/Python312/python.exe",
+                "C:/Users/<you>/AppData/Local/Programs/Python312/python.exe",
+                "C:/Python311/python.exe",
+                "C:/Program Files/Python311/python.exe",
+                "C:/Users/<you>/AppData/Local/Programs/Python311/python.exe",
+                "C:/Python313/python.exe",
+                "C:/Program Files/Python313/python.exe",
+                "C:/Users/<you>/AppData/Local/Programs/Python313/python.exe",
+                "C:/Python314/python.exe",
+                "C:/Program Files/Python314/python.exe",
+                "C:/Users/<you>/AppData/Local/Programs/Python314/python.exe"
+            ],
+            "version_flag": "--version"
+        },
+        "VS Code": {
+            "command": [
+                "code"
+            ],
+            "paths": [
+                "C:/Users/<you>/AppData/Local/Programs/Microsoft VS Code/Code.exe"
+            ],
+            "version_flag": "--version"
+        },
+        "Git": {
+            "command": [
+                "git"
+            ],
+            "paths": [
+                "C:/Program Files/Git/cmd/git.exe"
+            ],
+            "version_flag": "--version"
+        }
+    },
+    "SECURITY": {
+        "manage_firewall_rules": true,
+        "require_admin_privileges": false,
+        "max_clock_skew_seconds": 300,
+        "lockdown_mode": false,
+        "agent_only_mode": false,
+        "allowed_capabilities": []
+    },
+    "PRIVACY": {
+        "collect_hardware_identifiers": true,
+        "report_retention_days": 90
+    },
+    "HEALTH": {
+        "dirs_to_check": [
+            "C:/Users/<you>/Desktop/Lab Manager/venvs"
+        ],
+        "list_packages": false,
+        "save_reports": true
+    }
+}

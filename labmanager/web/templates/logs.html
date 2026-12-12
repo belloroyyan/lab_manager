@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block lede %}What Lab Manager has done and any problems it met. Secrets are masked before they are written.{% endblock %}
+{% block body %}
+<section class="op"><h2>Summary</h2><p id="log-sum" class="hint"></p>
+  <form id="log-form" class="actions"><label class="inline">Show last <select name="limit"><option>50</option><option selected>100</option><option>500</option></select></label>
+  <button type="submit" class="ghost">Refresh</button></form><div id="log-lines" class="logbox"></div></section>
+<section class="op"><h2>Clear the log</h2><form id="clr-form"><label>Type CLEAR to confirm <input type="text" name="confirm" autocomplete="off"></label>
+  <div class="actions"><button class="danger" type="submit">Clear log</button></div></form><div class="out" id="clr-out"></div></section>
+{% endblock %}

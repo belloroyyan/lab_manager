@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block lede %}What this PC is doing right now, and anything that needs your attention.{% endblock %}
+{% block body %}
+<div id="notices"></div>
+<section class="op"><h2>Status</h2><dl class="read" id="readout"><dt>Loading</dt><dd>...</dd></dl></section>
+<section class="op"><h2>Start here</h2>
+  <p class="hint">Typical order for a new lab PC: create the key, set up the identity, start the listener.</p>
+  <div class="actions"><a href="/keys"><button class="ghost" type="button">Keys &amp; identity</button></a>
+  <a href="/network"><button class="ghost" type="button">Network &amp; listener</button></a>
+  <a href="/inventory"><button class="ghost" type="button">Inventory &amp; reports</button></a></div>
+</section>
+{% endblock %}

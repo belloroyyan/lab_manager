@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block lede %}Find lab PCs, message them, and run the listener that lets this PC be managed.{% endblock %}
+{% block body %}
+<section class="op"><h2>Lab PCs</h2>
+  <p class="hint">A scan pings the local network, then asks each device for an authenticated reply from its Lab Manager agent.</p>
+  <div class="actions"><button id="scan" type="button">Scan the network</button></div>
+  <div class="out" id="scan-out"></div><div class="tablewrap" id="devices"></div></section>
+<section class="op"><h2>Send a message</h2>
+  <p class="hint">The message appears as a pop-up on the selected PCs and is acknowledged by each one.</p>
+  <form id="msg-form"><label>To
+    <select name="mode"><option value="all">Every PC with an agent (scans first)</option><option value="selected">Selected devices</option></select></label>
+  <label id="msg-ip-wrap" hidden>Devices <select name="ips" id="msg-ip" multiple size="5"></select><small>Use Ctrl-click / Cmd-click to select multiple PCs.</small></label>
+  <label>Message <textarea name="text" required maxlength="2000"></textarea></label>
+  <div class="actions"><button type="submit">Send</button></div></form><div class="out" id="msg-out"></div></section>
+<section class="op"><h2>Listener on this PC</h2>
+  <p class="hint">The listener answers requests from the console. It needs a secret key (Keys &amp; identity).</p>
+  <dl class="read" id="ls-read"></dl>
+  <div class="actions mt-sm"><button id="ls-start" type="button">Start listener</button>
+  <button id="ls-stop" type="button" class="ghost">Stop listener</button>
+  <button id="ls-free" type="button" class="ghost">Free the port</button></div><div class="out" id="ls-out"></div>
+  <form id="port-form" class="mt-sm"><label>Listening port <small>1024 to 65535. Restart the listener and run identity setup afterwards so the firewall opens the new port.</small>
+    <input type="number" name="port" min="1024" max="65535" required></label>
+  <div class="actions"><button type="submit" class="ghost">Change port</button></div></form></section>
+<section class="op"><h2>Tracked agent events</h2>
+  <p class="hint">Collect buffered lifecycle, task, security, health, maintenance, policy, and USB events from known agents. Events are stored locally on this admin PC.</p>
+  <form id="events-filter" class="row"><label>Search retained events<input name="q" type="search" placeholder="Event, agent, details"></label><label>Event type<input name="event" placeholder="e.g. task"></label><label>Agent ID<input name="agent" placeholder="hostname"></label><label>Source<select name="source"><option value="">All</option><option value="local">Local</option><option value="remote">Remote</option></select></label><label>Rows<select name="per_page"><option>20</option><option>50</option><option>100</option></select></label><button type="submit" class="ghost">Apply filters</button></form><div class="actions"><button id="events-collect" type="button">Collect agent events</button><button id="events-refresh" type="button" class="ghost">Refresh history</button></div>
+  <div class="out" id="events-out"></div><p class="hint" id="events-meta"></p><div id="events-list"></div><div class="actions"><button id="events-prev" class="ghost" type="button">Previous</button><button id="events-next" class="ghost" type="button">Next</button><span id="events-page" class="hint"></span></div></section>
+<section class="op"><details><summary>Remote commands (advanced)</summary>
+  <p class="hint mt-sm">Shutdown, restart, log out or stop the agent on a lab PC. Every command is signed with the administrator key,
+  names one PC, and works once. Requires a signing key (Keys &amp; identity) on this PC and its public half on the lab PCs.</p>
+  <form id="remote-form"><div class="row"><label>Command<select name="cmd"><option>SHUTDOWN</option><option>RESTART</option><option>LOGOUT</option><option>ABORT</option><option>KILL</option><option>DISABLE_REMOTE</option></select></label>
+  <label>Devices <select name="ips" class="dev-select" multiple size="5"></select><small>Each target receives its own target-bound signed command.</small></label></div>
+  <label>Administrator password<input type="password" name="password" autocomplete="off" required></label>
+  <label>Type the command name to confirm <input type="text" name="confirm" autocomplete="off" required></label>
+  <div class="actions"><button class="danger" type="submit">Send command</button></div></form><div class="out" id="remote-out"></div></details></section>
+{% endblock %}

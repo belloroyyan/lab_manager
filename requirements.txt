@@ -1,0 +1,11 @@
+# Runtime dependencies. Ranges are the versions this release was tested with (Python 3.12, Linux);
+# `build.bat` installs exactly these into a clean virtual environment.
+colorama>=0.4.6,<1
+cryptography>=42,<51
+Flask>=3.0,<4
+fpdf2>=2.7,<3          # NOTE: the old "fpdf" package conflicts with fpdf2. Run: pip uninstall fpdf
+packaging>=23
+PyYAML>=6.0,<7
+psutil>=5.9,<8
+pyzipper>=0.3.6,<1
+requests>=2.31,<3

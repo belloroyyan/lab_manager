@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf" content="{{ csrf }}">
+<title>{{ title }} - Lab Manager</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body data-page="{{ page }}">
+<a class="skip" href="#main">Skip to content</a>
+<nav class="rail" aria-label="Main">
+  <a class="brand" href="/"><span class="mark">LM.</span><span class="ver">Lab Manager v{{ version }}</span></a>
+  {% set ns = namespace(group='') %}
+  {% for ep, label, group in pages %}
+    {% if group != ns.group %}{% set ns.group = group %}<p class="grp">{{ group }}</p>{% endif %}
+    <a class="nav" href="{{ url_for(ep) }}" {% if current == ep %}aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+  <div class="railfoot" id="railfoot" aria-live="polite">
+    <button type="button" class="railbtn" id="open-console" title="Open the console menu in a new window on this PC">Open console</button>
+    <span class="railmsg" id="switch-msg"></span>
+    <span><i class="lamp" id="lamp-listener"></i> Listener <b id="rail-listener">...</b></span>
+    <span><i class="lamp" id="lamp-admin"></i> Administrator <b id="rail-admin">...</b></span>
+  </div>
+</nav>
+<main id="main">
+  {% set words = title.split(' ') %}
+  <header class="pagehead">
+    <p class="eyebrow"><i class="dot"></i>{{ group }}</p>
+    <h1>{% if words|length > 1 %}{{ words[:-1]|join(' ') }} <em>{{ words[-1] }}</em>{% else %}{{ title }}<em>.</em>{% endif %}</h1>
+    <p class="lede">{% block lede %}{% endblock %}</p>
+  </header>
+  {% block body %}{% endblock %}
+</main>
+<aside class="tape" aria-label="Session tape">
+  <div class="term">
+    <div class="termbar"><span class="dots"><i></i><i></i><i></i></span><span class="termtitle">session.log</span><span id="tape-count">no jobs yet</span></div>
+    <div class="termbody" id="tape-scroll">
+      <ol id="tape-list" aria-live="polite"><li class="empty">Everything you run is recorded here with its progress. Long jobs keep running if you change pages.</li></ol>
+      <div class="prompt" aria-hidden="true">$</div>
+    </div>
+  </div>
+  <p class="termcap">Session tape &middot; jobs stay here until the server restarts</p>
+</aside>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block lede %}Create verified zip backups. The archive is checked after it is written and only then given its final name.{% endblock %}
+{% block body %}
+<section class="op"><h2>New backup</h2>
+  <form id="bk-form">
+    <label>Folders to back up <small>One folder per line. Spaces in names are fine. Leave empty to use the default sources from Settings.</small>
+      <textarea name="sources" placeholder="C:\Users\You\My Documents&#10;D:\Lab Data"></textarea></label>
+    <label>Save to <small>Leave empty for the default backup folder</small><input type="text" name="destination" class="path"></label>
+    <label class="inline"><input type="checkbox" name="encrypted" id="bk-enc"> Protect the archive with a password (AES-256)</label>
+    <label id="bk-pw-wrap" hidden>Archive password <small>Needed again to open the archive. It is not stored anywhere.</small>
+      <input type="password" name="password" autocomplete="new-password"></label>
+    <div class="actions"><button type="submit">Preview backup</button></div>
+  </form>
+  <div class="out" id="bk-out"></div>
+</section>
+<section class="op"><h2>Existing backups</h2><p class="hint path" id="bk-folder"></p><div id="bk-list"></div></section>
+{% endblock %}

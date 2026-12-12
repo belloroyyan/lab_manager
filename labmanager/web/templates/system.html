@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block lede %}Check Python environments and, with Administrator rights, repair Windows system files.{% endblock %}
+{% block body %}
+<section class="op"><h2>Environment status</h2>
+  <form id="env-form"><label>Extra folders to check for environments <small>One per line. Folders from Settings &gt; HEALTH are always included.</small><textarea name="dirs"></textarea></label>
+  <div class="actions"><button type="submit">Check</button><button type="button" class="ghost" id="env-last">Show last result</button></div></form>
+  <div class="out" id="env-out"></div></section>
+<section class="op"><h2>Windows system scans</h2>
+  <p class="hint">Runs System File Checker and a DISM health check. This can take a long time.</p>
+  <div class="notice" id="admin-note" hidden>Not running as Administrator. Close this window and start Lab Manager with "Run as administrator" to enable scans.</div>
+  <form id="scan-form"><label class="inline"><input type="checkbox" name="restore"> Also repair the system image (DISM /RestoreHealth)</label>
+  <label id="repair-wrap" hidden>Type REPAIR to confirm <input type="text" name="confirm" autocomplete="off"></label>
+  <div class="actions"><button type="submit" id="scan-btn">Run scans</button></div></form><div class="out" id="scan-out"></div></section>
+{% endblock %}

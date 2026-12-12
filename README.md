@@ -1,370 +1,170 @@
-# Lab Manager
+# Lab Manager 3.2.1
 
-Lab Manager is a Windows-first, menu-driven administration console for managing a fleet of lab computers. It centralizes common IT tasks — provisioning, network scanning, backups, virtualenv management, system checks, cleanup, and reporting — into a single interactive CLI, backed by an encrypted UDP "listener" agent that runs on each managed endpoint.
+Administration toolkit for a computer lab: organise files, back up, manage Python environments and Git repos,
+discover lab PCs, collect their health, message them, and (optionally) control them remotely.
 
-Two roles are supported from the same codebase:
+Three ways to run it, all using the same code underneath:
 
-- **Admin Console** — run `main.py` on an administrative workstation to operate the dashboard and orchestrate actions across the lab.
-- **Agent (Listener)** — `utils/listener.py` runs on managed workstations, authenticates and decrypts requests from the admin console, and replies with telemetry or executes approved remote commands.
-
-A companion provisioning tool, **PLEM** (Py-Lab Environment Manager, `core/plem.py`), ships alongside the console for bootstrapping brand-new lab PCs from a YAML spec.
-
----
-
-## Table of Contents
-
-- [Lab Manager](#lab-manager)
-  - [Table of Contents](#table-of-contents)
-  - [Highlights](#highlights)
-  - [Architecture](#architecture)
-  - [Feature Overview](#feature-overview)
-  - [Quick Start](#quick-start)
-    - [PLEM (standalone provisioning tool)](#plem-standalone-provisioning-tool)
-  - [Configuration](#configuration)
-  - [Data Storage](#data-storage)
-  - [Module Reference](#module-reference)
-    - [Entry Point](#entry-point)
-    - [`ui/` — Menu \& Input Handling](#ui--menu--input-handling)
-    - [`core/` — Feature Engines](#core--feature-engines)
-    - [`utils/` — Shared Services](#utils--shared-services)
-  - [Security](#security)
-  - [Known Issues](#known-issues)
-  - [Changelog](#changelog)
-  - [Contributing](#contributing)
-  - [License \& Acknowledgements](#license--acknowledgements)
-
----
-
-## Highlights
-
-- Modular design separating UI (`ui/`), core business logic (`core/`), and shared low-level services (`utils/`).
-- **Encrypted agent protocol** — all listener traffic is symmetric-encrypted with a shared Fernet key and gated behind a password-protected identity file; destructive commands (`SHUTDOWN`, `RESTART`, `LOGOUT`, `KILL`) are rejected unless an operator explicitly enables a time-boxed remote-command window.
-- Inventory and telemetry collection with branded PDF reporting.
-- Backup engine with optional AES encryption (`pyzipper`).
-- Virtualenv management and bulk package operations.
-- Concurrent LAN scanning and device persistence (SQLite).
-- Self-update check against GitHub Releases.
-- Standalone provisioning tool (PLEM) for setting up brand-new machines from a declarative YAML config.
-
----
-
-## Architecture
-
-```
-lab_manager/
-├── core/                   # Feature engines (business logic)
-│   ├── backup.py           # Backup/archival engine (pyzipper support)
-│   ├── cleanup.py          # Disk usage analysis & cleanup utilities
-│   ├── file_sorter.py      # File/media sorting engine
-│   ├── git.py              # Git clone and helper utilities
-│   ├── inventory.py        # Inventory and LAN reporting flows
-│   ├── network.py          # Scanning, hostname resolution, port probing
-│   ├── plem.py             # PLEM: standalone new-PC provisioning tool
-│   └── venv.py             # Virtual environment lifecycle
-│
-├── ui/                     # Interactive menu + routing
-│   ├── menu.py             # Main dashboard loop
-│   └── handler.py          # Submenu handlers that call core/utils
-│
-├── utils/                  # Shared low-level services
-│   ├── check.py            # Software/tool detection, Chocolatey bootstrap
-│   ├── database.py         # SQLite device registry (lab_manager.db)
-│   ├── drive_manager.py    # Windows logical-drive enumeration (ctypes)
-│   ├── execute.py          # Subprocess execution wrapper
-│   ├── help.py             # In-console help viewer
-│   ├── identity.py         # Encrypted identity file + Fernet key helpers
-│   ├── listener.py         # UDP listener agent (runs on endpoints)
-│   ├── logger.py           # Central logging utilities
-│   ├── progress_bar.py     # Minimal CLI progress bar
-│   ├── report.py           # PDF generator (fpdf)
-│   ├── settings.py         # settings.json load/save and editors
-│   ├── shell.py             # Elevated shell, port/process kill, file hide/unhide
-│   └── update.py           # GitHub Releases update checker
-│
-├── config.py               # Project path constants, ANSI colors, admin check
-├── main.py                 # Application bootstrapper (admin console)
-├── settings.json            # Runtime settings (generated on first run)
-└── lab_manager.db            # SQLite registry (created at runtime)
-```
-
-Several folders are created on demand outside the project root, on the user's **Desktop** (see `config.py`): `Desktop/Lab Manager/venvs`, `git_repos`, `lab_manager_backups`, and `reports`. The encrypted device identity lives under `lab_secret.json`, separate from the project tree.
-
----
-
-## Feature Overview
-
-| Category | What it does |
+| Command | What you get |
 |---|---|
-| **Configure New PC / Install Software** | Points operators at the standalone PLEM tool (`plem.bat`) for provisioning brand-new machines — not run in-process from the dashboard. |
-| **Storage Operations** | Sorts loose files into categorized folders by extension, or groups TV episodes into per-show folders using regex pattern matching on filenames. |
-| **Backup** | Archives one or more source paths into a password-protected (AES) ZIP, excluding empty files, ignored folders, and forbidden extensions; verifies the archive afterward. |
-| **Git Operations** | Bulk-clones one or more repositories into a `git_repos/` folder; can also drop into a Git Bash shell. |
-| **Virtual Environments** | Creates, moves, and manages Python venvs; can bulk-upgrade every installed package in one or all venvs; installs arbitrary packages into a chosen venv. |
-| **Network** | Multi-threaded ping sweep of the local subnet, hostname resolution, encrypted UDP messaging to all/selected devices, port scanning + SQLite persistence of discovered devices, and starting the listener agent locally. |
-| **System Checks / Inventory** | Verifies required software (Python, Git, VS Code, etc.) is installed and reports versions; can query every online LAN device for hardware/OS telemetry and assemble a lab-wide health report. |
-| **Cleanup** | Reports the largest folders under a path, purges the temp directory, empties the Recycle Bin, and relocates oversized files into a review folder. |
-| **I/O** | Opens an elevated system shell, runs local or LAN-wide inventory checks, generates/imports the shared Fernet secret key, rebuilds a PDF from the last saved scan, and can force-kill the listener port. |
-| **Logs** | Summarizes and colorizes recent log activity by severity, or wipes the log file. |
-| **Settings** | View and interactively edit any setting (strings, numbers, booleans, lists) in `settings.json`, or reset to defaults. |
-| **Check for Updates** | Compares the running version against the latest GitHub release and offers to open the download page. |
-| **Reporting** | Generates a styled multi-section PDF summarizing fleet status, critical flags, and per-device hardware/storage detail. |
+| `python main.py` | the console menu (everything from v2.1, same numbering) |
+| `python main.py web` | a browser interface on `http://127.0.0.1:5000`, for this PC only |
+| `python main.py listener` | the endpoint agent for lab PCs (`--setup`, `--status`, `--stop`, `--force`) |
 
----
+## Windows installer
 
-## Quick Start
+For normal Windows deployment, use `LabManager-3.2.1-Setup.exe`. It installs the application and the `lb.exe` command launcher under `Program Files`, creates the Start Menu entry and optional desktop shortcut, registers an uninstaller, and can add the install directory to the system `PATH`. User settings, databases, backups, logs, and protected identity files remain in their existing `%APPDATA%`, `%PROGRAMDATA%`, and workspace locations during upgrades and uninstall.
 
-Prerequisites (Windows): Python 3.11+ and the packages below.
+The installer does not automatically enroll a PC as a listener. Use the **Listener setup** shortcut or run `LabManager.exe listener --setup` as Administrator when configuring an endpoint.
 
-Install dependencies:
+## Command-line launcher
+
+The full executable accepts both the historical modes and the explicit `start` form:
 
 ```powershell
-pip install colorama psutil requests pyzipper fpdf winshell cryptography packaging pyyaml
+LabManager.exe start web
+LabManager.exe start console
+LabManager.exe start listener
 ```
 
-Run the admin console:
+The installer also provides the shorter `lb.exe` wrapper when its install directory is on `PATH`:
 
 ```powershell
+lb start web
+lb start console
+lb start listener
+lb setup listener
+lb status
+lb stop listener
+lb version
+```
+
+`lb.exe` delegates to `LabManager.exe`; it is not a second application process or a separate configuration store.
+
+## Source/developer install
+
+Python **3.10 or newer** (CI covers 3.10 to 3.13). Windows is the primary target.
+
+```powershell
+python -m venv .venv
+.venv\Scripts\activate
+pip uninstall -y fpdf        # the old package conflicts with fpdf2
+pip install -r requirements.txt
 python main.py
 ```
 
-The console requests administrator elevation on launch and relaunches itself via UAC if needed.
+Your v2.1 `settings.json`, device database and key file are picked up and upgraded automatically on first run
+(old copies are left untouched; see CHANGES.md).
 
-Run the listener agent on a managed workstation:
+## The web interface
 
 ```powershell
-python utils/listener.py
+python main.py web --open
 ```
 
-or trigger it from the console's **Network → Start Listener** menu item. On first run (or with `--setup` / `-s`), the listener walks through a **first-time setup wizard**: it sets an operator password, records the school/lab name and bench number, optionally imports a shared `secret.key`, creates a Windows Firewall rule for UDP port `8088`, and can register itself as a scheduled task that restarts on failure and auto-starts at logon.
+The console prints a link containing a one-time token; opening it signs the browser in. The server accepts
+connections from this PC only. Every page covers a menu from the console: sorting, backups, cleanup, environments,
+Git, network and listener, inventory and PDF reports, system checks, keys and identity, settings, logs, help and
+updates. Long jobs show live progress on the **session tape** (right-hand column), can be cancelled, and keep
+running if you change pages. Anything destructive shows a preview first and asks you to type a word to confirm.
 
-Notes:
-- The first run of `main.py` also creates `settings.json` from defaults, plus working folders such as `Desktop/Lab Manager/venvs`, `git_repos`, `reports`, and `lab_manager_backups` as needed.
-- Both `main.py` and `utils/listener.py` expect to run elevated; if launched without admin rights they relaunch themselves via `ShellExecuteW("runas", ...)`.
+### Switching between the console and the web UI
 
-### PLEM (standalone provisioning tool)
+* In the console, press **[W]** to open the web interface. If one is already running it is re-used and your browser opens already signed in; otherwise one is started in its own window.
+* In the web UI, the **Open console** button (bottom of the left rail) opens the console menu in a new window on this PC. It is disabled if the web UI was started with `--allow-remote`, and it will not open a second console if one is already open.
+* They are separate programs sharing settings, keys and the device database, so a running job in one does not appear in the other.
+* To hand the sign-in over, the web UI keeps its token in `%APPDATA%\Lab Manager\web.json` (readable by your user only) while it runs, and deletes it when it stops.
 
-`core/plem.py` is a separate entry point (invoked via `plem.bat`, not from the main dashboard) for setting up a brand-new lab PC. Given a `plem.yaml` describing `python_dependencies.pip_install` and per-OS `system_tools` commands, it:
+### Agent event tracking
 
-1. Elevates itself to administrator if not already running as one.
-2. Creates (or reuses) a dedicated virtualenv and installs any missing pip packages into it.
-3. Checks for a package manager (`choco` / `brew` / `snap` depending on OS) and, on Windows, skips Chocolatey installs that are already present before running the rest.
+On **Network & listener**, choose **Collect agent events** to retrieve buffered events from known agents. The page shows event history saved on the admin PC. Events cover agent lifecycle, configuration and policy changes, task lifecycle, authentication and replay failures, wrong-target requests, rate limits, memory or disk health transitions, maintenance activity, and removable-drive insertions or removals.
 
----
+Each agent keeps a bounded journal and reports it over the encrypted protocol. The admin PC advances a per-agent cursor after storing each batch. The local journal is stored in the app-data folder as `agent_events.ndjson`.
 
-## Configuration
+### Remote Operate tasks
 
-All runtime configuration lives in `settings.json`, generated from `utils/settings.DEFAULT_SETTINGS` on first run:
+On **Agent tasks**, the remote Operate panel can preview and run file sorting, media grouping, backups, temporary-file cleanup, and large-file review on one known agent. The endpoint builds the preview locally and stores the plan in memory for 15 minutes. The operator reviews the returned preview, types `EXECUTE`, and signs both the preview and execution request with the administrator key. Each request is bound to the live endpoint identity. Before execution, the agent recomputes the plan and checks the selected paths and file metadata. A plan can run once; stale, expired, or previously used plans are rejected.
 
-```
-GENERAL          → role, first_run flag, school_name, lab_name
-NETWORK          → default_port, max_port_attempts, auto_scan_on_startup, ping_timeout
-LISTENER         → agent listening port + a (legacy/reserved) secret_key field
-BACKUP           → skip flag, default_destination, per-category extension map,
-                    forbidden_extensions, ignored_folders, default_sources,
-                    default_venv_destination
-SOFTWARE_CHECKS  → per-tool command names, known install paths, and version flag
-                    (pre-populated for Python, VS Code, Git)
-SECURITY         → manage_firewall_rules, require_admin_privileges
-```
+The remote registry does not expose a shell, package installation, arbitrary code, or free-form command strings. A separate Remote Git panel supports only HTTPS clone and `git pull --ff-only` into the endpoint's fixed Git workspace; embedded credentials, SSH/file remotes, arbitrary Git arguments, dirty repositories, and arbitrary paths are refused. Existing endpoint path protections remain in force. Remote backup plans are limited to 100,000 files and 20 GiB. Remote cleanup plans are limited to 50,000 items, and previews are refused if the details cannot fit safely in the bounded response. For encrypted backups, the archive password is sent only with the encrypted execution request and is not kept in the endpoint plan or task log.
 
-Settings can be viewed and edited entirely from the in-app **Settings** menu — including nested dict values, lists (add/remove items), booleans (Y/N toggle), numbers (range-validated), and strings — or restored to defaults.
+The **Manage Agent settings** panel provides a separate signed preview/execute workflow for a narrow allowlist of settings: listener and network timing, backup safety, selected privacy/health flags, lab labels, and administrator-controlled capability policy. The endpoint validates the complete settings object, returns before/after values, stores the plan for 15 minutes, consumes it once, and rejects execution if any requested setting changed after preview. Paths, executable definitions, software checks, and identity/role fields remain local-only.
 
-Note: the actual shared encryption key used for agent traffic lives in the separate, encrypted **identity file** (see [Security](#security)), not in `settings.json`'s `LISTENER.secret_key` field, which is a legacy placeholder.
+For student-facing endpoints, enable `SECURITY.agent_only_mode` and allow only read-only capabilities such as `telemetry.collect` and `inventory.software`. To remove the browser administration surface entirely, also enable `SECURITY.lockdown_mode`. Locked agents reject all web requests, including API mutations; unlock locally through the administrator CLI settings menu. This is intentionally not a JavaScript-only UI restriction.
 
-## Data Storage
+The look (colours, fonts, spacing) lives in `labmanager/web/static/style.css`; every colour is a variable in the `:root` block at the top. Fonts are bundled locally, so nothing is fetched from the internet.
 
-- **`lab_manager.db`** (SQLite) — registry of devices discovered on the LAN (IP, hostname, assigned port, status, last-seen timestamp).
-- **`logs/lab.log`** — application logging, viewable/summarized/clearable from the Logs menu.
-- **`Desktop/Lab Manager/reports/inventory.tmp`** — scratch file where the admin console accumulates decrypted telemetry replies from agents during a LAN-wide inventory scan.
-- **`Desktop/Lab Manager/{git_repos, venvs, lab_manager_backups, reports}`** — working directories created on demand by their respective modules.
-- **`lab_secret.json`** — the per-device identity file (Windows hidden attribute set): operator password hash, shared Fernet key, school/lab name, bench number, and optional log path. Used by both the admin console (to encrypt outgoing messages) and the listener (to decrypt/authenticate incoming ones).
+## Setting up a lab (typical order)
 
----
+1. On the admin PC: **Keys & identity** > save identity, generate the secret key, create the signing key (with an administrator password), export a key bundle to a USB drive.
+2. On each lab PC: run `python main.py listener --setup` (or `LabManager.exe listener --setup`) as Administrator, import the bundle, accept the firewall rule and "start at logon".
+3. On the admin PC: **Network** > scan. Devices with a working agent show a port. **Inventory** > run the LAN inventory for a PDF.
 
-## Module Reference
+## Security model (read this once)
 
-### Entry Point
+* All traffic is encrypted *and authenticated* with the shared secret key. Anyone holding that key can ping a lab PC, ask for its telemetry and send it messages.
+* **Shutdown / restart / log out / abort / stop-agent** additionally require an Ed25519 signature from the administrator key. The private half exists only on the admin PC and is locked by the administrator password; lab PCs hold only the public half. Each command names one target PC, is valid once, and only works while the lab PC's time-boxed remote window (opened by a signed command) is open.
+* Remote Operate file tasks also require an Ed25519 signature and exact endpoint identity. Each starts with an endpoint-generated preview and ends with an explicit typed confirmation. Its expiring plan is held only in agent memory and is consumed on the first execution attempt.
+* Remote Agent settings use the same Ed25519 target binding and typed confirmation. Only the documented scalar allowlist is accepted; the endpoint validates the complete settings object and rejects a plan when local settings changed after preview.
+* Agent-only mode filters and enforces a signed administrator-defined capability allowlist at the endpoint dispatcher. Lockdown mode disables the web surface; the local administrator CLI is the recovery path.
+* Packets expire (default 5 minutes of clock difference) and cannot be replayed. Garbage or wrong-key packets are logged and dropped without a reply.
+* Keys are stored encrypted (Windows DPAPI, machine scope) in a folder restricted to Administrators. This stops a copied file from working elsewhere; it does **not** stop someone who is already Administrator on that PC.
+* The web interface binds to 127.0.0.1, needs the start-up token, a CSRF header on every action, and a local `Host` header.
 
-**`main.py`**
-Ensures the Desktop working directory and identity directory exist, sets the console window title, hides the identity file, initializes logging, and launches `display_menu()`. Relaunches itself elevated if not already running as administrator, and wraps the session in exception handling so `Ctrl+C` / EOF triggers a graceful exit and a final log entry.
+## Where things live (one storage contract)
 
-**`config.py`**
-Resolves the project root (handles both normal script execution and a PyInstaller-frozen `.exe`), defines the application version and GitHub repo slug, all shared folder/file path constants (`VENV_DIR`, `LOG_DIR`, `GIT_DIR`, `REPORT_DIR`, `IDENTITY_DIR`, `IDENTITY_FILE`, etc.), ANSI color codes used throughout the UI, and an `is_admin()` check.
-
-### `ui/` — Menu & Input Handling
-
-**`menu.py`**
-Renders the main dashboard and runs the input loop. On first run it initializes default settings and plays a "typewriter" boot sequence; on later runs it shows a shorter welcome. Dispatches numeric/letter choices to the corresponding `handle_*` function in `handler.py`.
-
-**`handler.py`**
-One `handle_*` function per top-level menu item. Each prints a sub-menu, takes a choice, and calls into the relevant `core`/`utils` class or function — e.g. `handle_network()` drives `NetworkHandler`, `handle_backup()` drives `BackupManager`, `handle_io()` also handles secret-key generation/import and rebuilding a PDF report from the last saved LAN scan, `handle_update()` drives the GitHub update checker, etc.
-
-### `core/` — Feature Engines
-
-**`network.py` — `NetworkHandler`**
-- `scan_entire_lan()` — determines the local subnet by opening a dummy UDP socket to `8.8.8.8`, then pings every `.1`–`.254` address concurrently (`ThreadPoolExecutor`, 50 workers) to find live hosts.
-- `get_and_save_port()` — probes a range of ports on a discovered IP and records the first responsive one, along with hostname and status, into the SQLite device table.
-- `create_message()` / `broadcast_message()` / `sendmsg()` — send encrypted UDP messages to one, many, or a specific saved device/port.
-- `change_default_port()` — edits the configured default listener port in `settings.json`.
-- `get_hostname()` — resolves hostname via reverse DNS, falling back to `nbtstat`.
-
-**`inventory.py`**
-- `scan_software()` / `check_software()` — walks the `SOFTWARE_CHECKS` section of `settings.json`, checking `PATH` and hardcoded install paths for each tool, and captures its version.
-- `gen_soft_report()` — prints a compliance summary (installed vs. missing, % compliance) for the local machine.
-- `generate_lan_system_report()` — broadcasts an `INFO` request to every device found by a LAN scan, waits for agents (`listener.py`) to respond, parses the accumulated decrypted telemetry blocks, prints a colorized health report per device (RAM/disk thresholds flagged as healthy/warning/critical), and optionally hands the aggregated data to `report.py` to produce a PDF.
-- `parse_node_block()` / `print_clean_report()` — parse and pretty-print the raw JSON blocks written by remote agents into `reports/inventory.tmp`.
-
-**`backup.py` — `BackupManager`**
-Copies files from one or more source paths into a staging area, skipping:
-- empty files/dirs
-- paths inside any `ignored_folders` (from settings — e.g. `venv`, `.git`, `node_modules`)
-- files whose extension is in `forbidden_extensions` (e.g. `.exe`, `.dll`, `.bat`)
-
-It detects Python virtual environments (`pyvenv.cfg` present) and tags them in a manifest, writes an `info.json` manifest (skipped/empty file lists, operation time), then archives the staging folder into a timestamped ZIP — AES-encrypted via `pyzipper` if a password was supplied, or a plain ZIP otherwise — and verifies archive integrity before cleaning up staging files.
-
-**`cleanup.py` — `CleanupManager`**
-- `show_top_space_consumers()` — ranks top-level folders under a path by total size and renders an ASCII bar chart.
-- `clean_temp_files()` — deletes everything in the OS temp directory.
-- `empty_recycle_bin()` — uses `winshell` if available.
-- `move_large_files_to_review()` — recursively finds files above a size threshold and moves/copies them into a `large_files_review` folder.
-
-**`file_sorter.py` — `FileSorter`**
-- `sort()` — categorizes every file in a target directory by extension (per the `BACKUP.extensions` map in settings) into a `Sorted/<Category>/` structure, with a live progress bar; supports `Ctrl+C` cancellation mid-run via a `SIGINT` handler.
-- `sort_repeat()` — a TV-show-specific mode: uses a regex to detect season/episode markers (`SxxExx`, `1x01`, etc.) in filenames, groups matching video/subtitle files by inferred show title into per-show folders, and bins anything unmatched as "Non-series".
-
-**`git.py` — `GitHandler`**
-- `clone()` — accepts one or more `|`-separated repo URLs, creates a `git_repos/` folder, and clones each into a subfolder named after the repo.
-- `open_git_bash()` — locates and launches `bash.exe` from a typical Git-for-Windows install.
-- `pull()` — runs `git pull` against an existing local repo path.
-
-**`venv.py` — `VenvHandler`**
-- `create_venv()` — builds a new venv with the system's Python interpreter (auto-detected via `utils.check.find_system_python`) and moves it to a chosen destination (defaulting to a configured folder).
-- `update_venv_deps()` — upgrades `pip` and then every installed package individually, either for one named venv or every venv found under `VENV_DIR`.
-- `install_packages()` — installs one or more named packages into a specified venv.
-
-**`plem.py`** *(standalone tool, see [PLEM](#plem-standalone-provisioning-tool))*
-Reads `plem.yaml`, elevates to admin if needed, creates/reuses a virtualenv, installs missing pip dependencies, and runs per-OS system-tool install commands (skipping ones Chocolatey already reports as installed on Windows).
-
-### `utils/` — Shared Services
-
-**`identity.py`**
-Manages the encrypted, hidden identity file: load/save helpers that toggle the Windows hidden attribute around file access, Fernet key generation, exporting a `secret.key` file for distribution (e.g. via USB), importing an existing key, and `encrypt_message()` / `decrypt_message()` wrappers used by both the console and the listener.
-
-**`listener.py`** *(the agent)*
-Meant to be run on each managed lab PC. Binds a UDP socket (default port `8088`) and loops, decrypting each incoming message and reacting to it:
-
-| Message | Effect |
+| What | Location |
 |---|---|
-| `INFO` | Gathers a full telemetry payload (`get_agent_data()`), encrypts it, and replies to the sender |
-| `PING` | Replies with an encrypted `PONG` (basic reachability/health check) |
-| `ENABLE_REMOTE [minutes]` | Opens a time-boxed window (1–60 min, default 10) during which destructive commands are accepted |
-| `DISABLE_REMOTE` | Immediately closes that window |
-| `SHUTDOWN` / `RESTART` / `LOGOUT` / `ABORT` / `KILL` | Only executed while the remote-command window is open; otherwise logged and rejected |
-| *(telemetry-shaped payload)* | Appended to the local inventory temp file, for the LAN report flow |
-| *(anything else)* | Pops up a Tkinter message box showing the sender and message |
+| Venvs, cloned repos, backups, PDF reports | `Desktop\Lab Manager\` (`venvs`, `git_repos`, `lab_manager_backups`, `reports`) |
+| Settings, device database, logs, tracked events | `%APPDATA%\Lab Manager\` |
+| Keys, listener pid file | `%ProgramData%\LabManager\` |
 
-On first run (or `--setup`/`-s`), `run_first_time_setup()` prompts for an operator password (PBKDF2-HMAC-SHA256 hashed and salted), school/lab name, bench number, and optional log path; offers to import a shared `secret.key`; creates a Windows Firewall inbound rule for UDP `8088` if running elevated; and offers to register a self-healing scheduled task (`LabManagerListener`) that starts the listener at logon and restarts it on failure.
+Set `LABMANAGER_HOME=<folder>` to put all three under one folder (portable installs, tests).
 
-`get_agent_data()` collects hostname, current user, bench number, CPU/RAM/disk usage, per-partition storage, OS platform/version/uptime, IP (LAN + resolved) and MAC address, and — via `winreg`/`wmic`/PowerShell calls — CPU name, BIOS serial number, motherboard model, GPU name, and physical disk media type.
+## Project layout
 
-**`check.py`**
-- Chocolatey detection/installation flow (prompts to install via a PowerShell bootstrap script if missing).
-- Generic `check_tool_availability()` / `is_module_installed()` / `is_app_installed()` / `is_choco_package_installed()` helpers.
-- `find_system_python()` — locates a system Python distinct from the one running the app.
-- `check_address_health()` — pings a URL with `requests` and reports status/latency, used for connectivity health checks.
+```
+main.py                     launcher
+labmanager/
+  paths.py settings.py logs.py results.py context.py     configuration and wiring
+  protocol.py identity.py transport.py                   the secure agent protocol
+  services/                 all logic: backup, cleanup, file_sorter, venvs, git_tools, health,
+                            inventory, discovery, agent, listener_service, events, remote, telemetry,
+                            reports, processes, devices, updater, drives, safety, procs
+  cli/                      console menus (the only code that prints or prompts)
+  web/                      Flask app, job runner, templates, static
+tests/                      119 automated tests
+```
 
-**`execute.py`**
-- `execute_task()` — runs a command, streaming stdout live and logging failures; used for long-running operations like pip upgrades.
-- `execute_file()` — runs a command and reports success/failure without streaming.
-- `clear_shell()` / `clear_shell_wi()` — pause-for-input-then-clear and clear-only screen helpers used throughout the menu system.
+## Settings
 
-**`shell.py`**
-- `open_shell_access()` — launches an interactive `cmd.exe` with a custom `LAB-SHELL:` prompt.
-- `kill_port()` — finds and kills the process bound to a given port via `psutil`.
-- `kill_process_by_name()` — kills all processes whose name matches a substring.
-- `hide_file()` / `unhide_file()` — toggle the Windows hidden file attribute, used to keep the identity file out of casual view between accesses.
+Edit in the web UI (validated as a whole before saving) or the console. `settings.template.json` shows the full
+shape; the live file is created per user on first run. The listening port is the single value `LISTENER.port`.
 
-**`logger.py` — `LogHandler` (singleton: `log_manager`)**
-Configures a single file-based logger (`logs/lab.log`) with timestamped, leveled entries. Provides `analyze_logs()` (colorized tail view), `log_summary()` (counts by severity), and `clear_system_logs()` (wipe with confirmation).
+## Tests and builds
 
-**`settings.py`**
-Defines `DEFAULT_SETTINGS` (see [Configuration](#configuration)) and provides load/save/init for `settings.json`, plus interactive editors for string, numeric (bounded), boolean, and list-type settings, driven from the Settings menu.
+```powershell
+pip install -r requirements-dev.txt
+python -m pytest            # runs entirely inside temp folders; touches nothing on your PC
+build.bat                   # tests, PyInstaller, Inno Setup installer, smoke tests
+```
 
-**`database.py`**
-Thin SQLite wrapper (`lab_manager.db`) with a `devices` table (IP, hostname, port, status, last-seen) and a `settings` table. Provides `save_device`, `get_device`, `get_all_saved_devices`, initializing the schema on import.
+## Decisions and remaining work (nothing below was removed without asking)
 
-**`drive_manager.py`**
-Uses `ctypes` calls into `kernel32` to enumerate Windows logical drives, filter by fixed/removable type, and report volume label, type, and free/total space in GB.
+1. **PLEM.** The earlier handwritten script was reviewed but not reused because it executed profile commands through a shell and bootstrapped Chocolatey by downloading and running a script. The Windows-first declarative prototype is available in the web UI under **Operate > Provision PCs**. It provisions only the PC running Lab Manager; remote package provisioning is not enabled. See `plem/README.md` for the operator workflow and current limits.
+2. **Directories in the file sorter.** v2.1 also moved sub-folders into a "Directories" folder. It is still available but now opt-in (tick the box / answer the prompt), because it was the surprising default behind FS-006.
+3. **Per-agent credentials.** SEC-003 offered (A) protect the shared key, or (B) give each agent its own credential. I implemented (A) plus signed admin commands. (B) changes how you deploy and is on `todo.md`.
+4. **Version 3.0 is not compatible with v2.1 agents** (that was the point of SEC-002/004), which is why this is a major version. Update all lab PCs together; v2.1 agents will simply not answer. The current app version is 3.2.1; the wire-protocol version (`PROTOCOL_VERSION`, currently 2) is separate and changes only when the message format does.
+5. **Remote commands UI.** v2.1's listener could receive shutdown/restart/kill, but the console had no way to send them. I added the sending side so the protection could be built and tested. It is under *Network > Remote commands (advanced)*. Tell me if you would rather not have it.
+6. **Installer distribution.** Windows releases are distributed as an Inno Setup installer (`LabManager-<version>-Setup.exe`). Before publishing, sign the installer with Authenticode and publish its SHA-256 digest. The in-app updater accepts only a compatible installer with a published digest; it never replaces the executable directly.
 
-**`report.py`**
-Builds a branded, multi-section PDF (`FPDF` subclass with custom header/footer) containing an executive KPI summary and a per-device inventory breakdown (status badge, network info, CPU/RAM/disk/OS detail), color-coded by health status (healthy/warning/critical).
+## Not verified here
 
-**`update.py`**
-Compares the running `APP_VERSION` (`config.py`) against the latest tag on the project's GitHub Releases page; if newer, prints release notes and version info and offers to open the download page in a browser.
+Automated tests ran on Linux with Python 3.12, and the web UI was driven in headless Chromium. Windows-only code
+(DPAPI key wrapping, `icacls`, `netsh`, `schtasks`, Recycle Bin, UAC relaunch, the PowerShell hardware query,
+sfc/DISM, and the PyInstaller build) is written carefully and isolated in small adapters but **has not been run
+on Windows. Please run `build.bat` and the listener setup on one PC first. The release build additionally requires Inno Setup 6 (`ISCC.exe`) on PATH. It produces `release\LabManager-3.2.1-Setup.exe`; the raw `dist\LabManager.exe` is an internal build artifact, not the supported distribution format.
 
-**`help.py`**
-Ensures a `help/` folder exists and displays `help/readme.txt` inside the console, highlighting lines starting with `>>` as headers.
 
-**`progress_bar.py`**
-A minimal single-line CLI progress bar (`[####----] 42.0%`) used by the file sorter and venv update flows.
+## PLEM guide
 
----
-
-## Security
-
-The agent protocol has moved past the "TODO" stage described in earlier versions of this project — remote commands are now encrypted and gated, though several hardening items remain.
-
-**In place today:**
-
-- All UDP traffic between the console and the listener is encrypted with a Fernet symmetric key stored in the hidden, per-device identity file, which is itself protected by an operator password (PBKDF2-HMAC-SHA256, salted).
-- Destructive commands (`SHUTDOWN`, `RESTART`, `LOGOUT`, `ABORT`, `KILL`) are rejected by the listener unless an operator has explicitly sent `ENABLE_REMOTE` within the last 1–60 minutes; the window auto-expires and can be closed early with `DISABLE_REMOTE`.
-- The identity file's Windows hidden attribute is toggled on around each read/write to reduce casual exposure.
-- The shared key is distributed out-of-band (export to a `secret.key` file, e.g. via USB) rather than transmitted over the network.
-
-**Remaining considerations:**
-
-- Any host that possesses the shared Fernet key can issue commands to a listener; key distribution/rotation discipline is the primary control, not per-message individual authentication.
-- Sensitive telemetry (serial numbers, MAC addresses, usernames) is collected; treat inventory data per your institution's data-handling policies.
-- `core/plem.py`'s `execute_command()` runs with `shell=True` when given a string command (as opposed to a list); avoid feeding it untrusted input.
-- The listener and console both request administrator/elevated privileges — restrict who can run the admin console and who has access to the shared key.
-
----
-
-## Known Issues
-
-- **Unit tests and integration tests** are not yet available.
-- **`settings.json`'s `LISTENER.secret_key`** field is a legacy placeholder and is not the key actually used for encryption (see [Configuration](#configuration)); this can be confusing when auditing configuration.
-- **PLEM is disconnected from the main dashboard** — menu option `[1]` only prints instructions to run `plem.bat` separately, rather than invoking `core/plem.py` in-process.
-- **`handle_syscheck()`** renders its sub-menu header but does not yet wire up any of the three listed choices.
-
----
-
-## Changelog
-
-- **v2.1.3** (current) — Encrypted agent protocol
-  - Introduced `utils/identity.py` and a Fernet-encrypted, password-protected identity file shared between console and listener.
-  - Reworked `utils/listener.py`: encrypted `INFO`/`PING` replies, time-boxed `ENABLE_REMOTE`/`DISABLE_REMOTE` gating for destructive commands, first-time setup wizard, Windows Firewall rule creation, and a self-healing scheduled task for auto-start/restart.
-  - Added `utils/update.py` for GitHub Releases-based update checks, surfaced via the `[U]` menu option.
-  - Added standalone `core/plem.py` (Py-Lab Environment Manager) for YAML-driven provisioning of new machines.
-- **v1.1** — Stability & correctness fixes
-  - Fixed Python 2 exception syntax in `main.py`.
-  - Fixed menu routing for option 7.
-  - Fixed SQL PRIMARY KEY syntax and improved DB connection handling.
-  - Fixed ping timeout logic and improved error handling in network utilities.
-  - Ensured PDF reports are written to `reports/` and improved direct invocation behavior.
-
----
-
-## Contributing
-
-1. Fork the repository and create a feature branch.
-2. Run tests locally (none included yet — please add tests for your changes).
-3. Submit a pull request with a clear description and changelog entry.
-
-Please follow the existing code style and include unit tests for core logic where possible.
-
----
-
-## License & Acknowledgements
-
-This project was created as a lab management utility.
+See [PLEM_USAGE.md](PLEM_USAGE.md) for the supported profile schema, operator workflow, examples, and prototype limitations.

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block lede %}Find what uses space, then remove it safely. Deleting always shows a preview and asks you to type a confirmation word.{% endblock %}
+{% block body %}
+<section class="op"><h2>Biggest folders</h2>
+  <form id="top-form"><label>Folder to analyse <small>Empty = your user folder</small><input type="text" name="path" class="path"></label>
+  <div class="actions"><button type="submit">Analyse</button></div></form><div class="out" id="top-out"></div></section>
+<section class="op"><h2>Temporary files</h2>
+  <p class="hint">Only items not touched for the number of hours below are listed. Extra folders and exclusions are in Settings &gt; CLEANUP.</p>
+  <form id="temp-form"><label>Only items older than (hours) <small>Empty = value from Settings</small><input type="number" name="min_age_hours" min="0" step="1"></label>
+  <div class="actions"><button type="submit">Preview</button></div></form><div class="out" id="temp-out"></div></section>
+<section class="op"><h2>Recycle Bin</h2>
+  <div class="actions"><button id="rb-check" type="button">Check contents</button></div><div class="out" id="rb-out"></div></section>
+<section class="op"><h2>Large files</h2>
+  <p class="hint">Collects big files into a "large_files_review" folder inside the scanned folder, keeping their sub-folder names and writing a manifest.</p>
+  <form id="large-form"><label>Folder to scan <input type="text" name="path" class="path" required></label>
+  <div class="row"><label>Minimum size (MB)<input type="number" name="min_size_mb" value="100" min="1"></label>
+  <label>Move or copy<select name="mode"><option value="move">Move</option><option value="copy">Copy</option></select></label></div>
+  <div class="actions"><button type="submit">Preview</button></div></form><div class="out" id="large-out"></div></section>
+{% endblock %}

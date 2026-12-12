@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block lede %}Run fixed tasks on lab agents, securely preview approved operations, manage controlled endpoint Git repositories, and maintain Lab Manager's saved local records.{% endblock %}
+{% block body %}
+<section class="op"><h2>Run a listener task</h2>
+  <p class="hint">Run a fixed, read-only task on one known Lab Manager agent. No shell commands or arbitrary paths are accepted.</p>
+  <form id="task-form"><div class="row"><label>Task
+    <select name="task"><option value="telemetry.collect">Collect telemetry</option><option value="inventory.software">Software inventory</option></select></label>
+    <label>Devices <select name="ips" id="task-ip" multiple size="5"></select><small>Ctrl-click / Cmd-click to select several agents.</small></label></div>
+    <div class="actions"><button type="submit">Run task</button><button id="task-capabilities" type="button" class="ghost">Show device capabilities</button></div>
+  </form><div class="out" id="task-out"></div>
+</section>
+<section class="op"><h2>Run a remote Operate operation</h2>
+  <p class="hint">The endpoint creates the preview and keeps a one-time plan for 15 minutes. Review it, then type EXECUTE. Each stage needs the administrator signing-key password. Shell and package installation are not available remotely.</p>
+  <form id="remote-op-form">
+    <div class="row"><label>Device <select name="ip" id="remote-op-ip"></select></label>
+      <label>Operation <select name="operation" id="remote-op-kind">
+        <option value="files.sort">Sort files</option><option value="backup.create">Create backup</option>
+        <option value="cleanup.temp">Clean temporary files</option><option value="cleanup.large_files">Review large files</option>
+      </select></label></div>
+    <div id="remote-op-fields"></div>
+    <label>Administrator signing-key password<input type="password" name="admin_password" autocomplete="current-password" required maxlength="256"></label>
+    <div class="actions"><button type="submit">Create endpoint preview</button></div>
+  </form><div class="out" id="remote-op-out"></div>
+</section>
+<section class="op"><h2>Manage remote Git repositories</h2>
+  <p class="hint">Clone an HTTPS repository or update a registered endpoint repository with <code>git pull --ff-only</code>. Repositories stay inside the endpoint's fixed Git workspace; local changes and arbitrary Git arguments are refused.</p>
+  <form id="remote-git-form">
+    <div class="row"><label>Device <select name="ip" id="remote-git-ip"></select></label>
+      <label>Operation <select name="operation" id="remote-git-kind"><option value="git.clone">Clone repository</option><option value="git.pull">Update repository</option></select></label></div>
+    <div id="remote-git-fields"></div>
+    <label>Administrator signing-key password<input type="password" name="admin_password" autocomplete="current-password" required maxlength="256"></label>
+    <div class="actions"><button type="submit">Create Git preview</button></div>
+  </form><div class="out" id="remote-git-out"></div>
+</section>
+<section class="op"><h2>Manage Agent settings</h2>
+  <p class="hint">Preview and apply a signed change to the endpoint's safe operational settings. Paths, commands, software checks, and identity fields are not remotely editable. An administrator may also set the locked agent-only mode and its capability allowlist.</p>
+  <form id="remote-settings-form">
+    <div class="row"><label>Device <select name="ip" id="remote-settings-ip"></select></label>
+      <label>Changes (JSON object)<textarea name="changes" required rows="7" maxlength="4000" spellcheck="false">{"LISTENER.port": 8088}</textarea></label></div>
+    <p class="hint">Allowed examples: <code>LISTENER.port</code>, <code>LISTENER.listening_window</code>, <code>NETWORK.ping_timeout</code>, <code>BACKUP.skip</code>, <code>PRIVACY.report_retention_days</code>, <code>HEALTH.save_reports</code>, <code>SECURITY.agent_only_mode</code>, and <code>SECURITY.allowed_capabilities</code>.</p>
+    <label>Administrator signing-key password<input type="password" name="admin_password" autocomplete="current-password" required maxlength="256"></label>
+    <div class="actions"><button type="submit">Create settings preview</button></div>
+  </form><div class="out" id="remote-settings-out"></div>
+</section>
+<section class="op"><h2>Clear saved database records</h2>
+  <p class="hint">This affects only Lab Manager's saved device, telemetry, and tracked-event records. It does not delete keys, settings, logs, backups, reports, or files on lab PCs.</p>
+  <div class="actions"><button id="data-clear" type="button" class="danger">Review records to delete</button></div>
+  <div class="out" id="data-clear-out"></div>
+</section>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block lede %}Create Python environments, install packages, and keep them up to date.{% endblock %}
+{% block body %}
+<section class="op"><h2>Environments</h2><p class="hint path" id="venv-folder"></p>
+  <div id="venv-list"></div><div class="out" id="venv-out"></div></section>
+<section class="op"><h2>Create</h2>
+  <form id="venv-create"><label>Name(s) <small>Separate several names with spaces</small><input type="text" name="names" required placeholder="lab-env"></label>
+  <label>Destination folder <small>Empty = default folder</small><input type="text" name="destination" class="path"></label>
+  <div class="actions"><button type="submit">Create</button></div></form></section>
+<section class="op"><h2>Install packages</h2>
+  <form id="venv-install"><div class="row"><label>Environment<select name="name" class="venv-select"></select></label>
+  <label>Packages <small>Separated by spaces</small><input type="text" name="packages" required placeholder="requests flask"></label></div>
+  <div class="actions"><button type="submit">Install</button></div></form></section>
+{% endblock %}

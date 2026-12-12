@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block lede %}Tidy a folder by file type, or group TV episodes by series. You see exactly what will move before anything does.{% endblock %}
+{% block body %}
+<section class="op"><h2>Choose a folder</h2>
+  <p class="hint">Drives found on this PC (click one to start the path):</p>
+  <div class="chips" id="drives"></div>
+  <form id="sort-form" class="mt-sm">
+    <label>Folder <input type="text" name="path" class="path" required placeholder="C:\Users\You\Downloads"></label>
+    <div class="row">
+      <label>How to sort
+        <select name="kind"><option value="rule">By file type (Images, Documents, ...)</option><option value="series">TV series (group episodes)</option></select></label>
+      <label>Move or copy <select name="mode"><option value="move">Move files</option><option value="copy">Copy files (keep originals)</option></select></label>
+    </div>
+    <label class="inline"><input type="checkbox" name="include_directories"> Also move sub-folders into a "Directories" folder</label>
+    <div class="actions"><button type="submit">Preview</button></div>
+  </form>
+  <div class="out" id="sort-out"></div>
+</section>
+{% endblock %}

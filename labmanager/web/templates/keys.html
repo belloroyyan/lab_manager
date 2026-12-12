@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block lede %}The secret key lets PCs talk to each other; the signing key lets only you shut them down. Keys are stored encrypted on this PC.{% endblock %}
+{% block body %}
+<section class="op"><h2>This PC</h2><dl class="read" id="key-read"></dl><div id="legacy"></div></section>
+<section class="op"><h2>1. Identity</h2>
+  <p class="hint">Names this lab and sets the operator password. Run it once on every PC.</p>
+  <form id="id-form"><div class="row"><label>School <input type="text" name="school" value="UNIOSUN"></label><label>Lab <input type="text" name="lab" value="FOCIT Lab"></label>
+  <label>Bench number <input type="text" name="bench" placeholder="039"></label></div>
+  <div id="cur-pw" hidden><label>Current password <input type="password" name="current_password" autocomplete="current-password"></label></div>
+  <div class="row"><label>New password <input type="password" name="password" autocomplete="new-password" required></label>
+  <label>Confirm password <input type="password" name="confirm_password" autocomplete="new-password" required></label></div>
+  <label>Import a key file now <small>Optional. Path to secret.key or its folder</small><input type="text" name="key_path" class="path"></label>
+  <label>Listener log file <small>Optional</small><input type="text" name="log_path" class="path"></label>
+  <label class="inline"><input type="checkbox" name="firewall" checked> Open the firewall for the listener port (needs Administrator)</label>
+  <label class="inline"><input type="checkbox" name="startup_task"> Start the listener when someone logs in</label>
+  <div class="actions"><button type="submit">Save identity</button></div></form><div class="out" id="id-out"></div></section>
+<section class="op"><h2>2. Secret key</h2>
+  <div class="actions"><button id="k-gen" type="button">Generate a new key</button></div>
+  <form id="k-import" class="mt-sm"><label>Import from a file <input type="text" name="path" class="path" required placeholder="E:\secret.key"></label>
+  <div class="actions"><button type="submit" class="ghost">Import key</button></div></form>
+  <form id="k-export" class="mt-sm"><label>Export a bundle to a folder (for a USB drive) <input type="text" name="dest" class="path" required placeholder="E:\"></label>
+  <div class="actions"><button type="submit" class="ghost">Export bundle</button></div></form><div class="out" id="k-out"></div></section>
+<section class="op"><h2>3. Administrator signing key</h2>
+  <p class="hint">Only this PC holds the private half. Export a bundle afterwards so lab PCs receive the public half.</p>
+  <form id="a-form"><label>Administrator password <input type="password" name="password" autocomplete="new-password" required></label>
+  <div class="actions"><button type="submit" class="ghost">Create signing key</button></div></form><div class="out" id="a-out"></div></section>
+{% endblock %}
